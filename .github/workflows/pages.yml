@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           import hashlib, pathlib, zipfile
           archive = pathlib.Path("PowerFPS-Pikabu-Russian-v1-20261211.zip")
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "918a42747d8cb49501c35e72e3536468d309ecd17b58ff19c4cc6687d30be746"
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "a8a44a94990f46a6ef98bada76274be5908415d467661bd03f6e955bf54faef3"
           root = pathlib.Path("_site").resolve()
           with zipfile.ZipFile(archive) as z:
               for item in z.infolist():
