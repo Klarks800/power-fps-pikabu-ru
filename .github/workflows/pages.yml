@@ -1,0 +1,53 @@
+name: Publish Pikabu Russian game
+on:
+  push:
+    branches: [main]
+    paths:
+      - "PowerFPS-Pikabu-Russian-*.zip"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pikabu-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Validate and unpack the release
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          archive = pathlib.Path("PowerFPS-Pikabu-Russian-v1-20261211.zip")
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "918a42747d8cb49501c35e72e3536468d309ecd17b58ff19c4cc6687d30be746"
+          root = pathlib.Path("_site").resolve()
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  target = (root / item.filename).resolve()
+                  assert target.is_relative_to(root)
+                  assert not item.filename.startswith(("qa/", ".github/"))
+              assert z.testzip() is None
+              z.extractall(root)
+          assert (root / "index.html").is_file()
+          assert not (root / "qa-sdk.js").exists()
+          (root / ".nojekyll").touch()
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy game
+        id: deployment
+        uses: actions/deploy-pages@v4
