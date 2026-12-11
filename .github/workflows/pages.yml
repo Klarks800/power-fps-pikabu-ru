@@ -33,6 +33,19 @@ jobs:
               z.extractall(root)
           assert (root / "index.html").is_file()
           assert not (root / "qa-sdk.js").exists()
+          # Version module URLs too: HTML reload alone does not invalidate imported JS.
+          import re
+          version = hashlib.sha256(archive.read_bytes()).hexdigest()[:12]
+          local_url = re.compile(r"""(['"])(\./[^'"\s]+\.(?:js|css)(?:\?[^'"\s]*)?)\1""")
+          def version_url(match):
+              quote, url = match.groups()
+              return quote + url + ("&" if "?" in url else "?") + "release=" + version + quote
+          for asset in root.rglob("*"):
+              if asset.suffix in (".html", ".js", ".css"):
+                  source = asset.read_text(encoding="utf-8")
+                  updated = local_url.sub(version_url, source)
+                  if source != updated:
+                      asset.write_text(updated, encoding="utf-8")
           (root / ".nojekyll").touch()
           PY
       - uses: actions/upload-pages-artifact@v4
